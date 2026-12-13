@@ -18,6 +18,8 @@ import type {
   TaildropSendFile,
   TitleBarOverlayColors,
 } from "../shared/ipc";
+import { translateDesktop } from "../shared/translations";
+import type { DesktopLanguage } from "../shared/translations";
 import { configureApplicationPaths } from "./applicationPaths";
 import {
   archiveNativeCrashDumps,
@@ -30,6 +32,7 @@ import { registerCore } from "./core";
 import { initializeSettingsDatabase } from "./database";
 import { developmentRendererURL, developmentSwitchValue } from "./development";
 import { applyDisplayScaleFactor } from "./displayScale";
+import { desktopLanguage, systemLanguage } from "./locale";
 import { hasLoginItemArgument, migrateLoginItem, wasOpenedAtLogin } from "./loginItem";
 import { registerNotifications } from "./notifications";
 import { registerPreferences } from "./preferences";
@@ -63,12 +66,19 @@ import {
 let handlingFatalError = false;
 
 function fatalErrorMessage(error: unknown, capture: RuntimeCrashCaptureResult): string {
+  let language: DesktopLanguage;
+  try {
+    language = desktopLanguage();
+  } catch {
+    language = systemLanguage();
+  }
   const errorObject = error instanceof Error ? error : new Error(String(error));
   const reason = `${errorObject.name}: ${errorObject.message}`;
+  const summary = translateDesktop(language, "sing-box stopped unexpectedly.");
   if (capture.reportPath !== null) {
-    return `sing-box stopped unexpectedly.\n\n${reason}\n\nCrash report:\n${capture.reportPath}`;
+    return `${summary}\n\n${reason}\n\n${translateDesktop(language, "Crash report:")}\n${capture.reportPath}`;
   }
-  return `sing-box stopped unexpectedly.\n\n${reason}\n\nThe crash report could not be saved:\n${capture.saveError ?? "unknown error"}`;
+  return `${summary}\n\n${reason}\n\n${translateDesktop(language, "The crash report could not be saved:")}\n${capture.saveError ?? "unknown error"}`;
 }
 
 function handleFatal(kind: string, error: unknown): never {

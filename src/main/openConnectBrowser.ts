@@ -9,6 +9,7 @@ import type {
   OpenConnectBrowserRequest,
   OpenConnectBrowserResult,
 } from "../shared/ipc";
+import { localize } from "./locale";
 
 let activeAuthentication: {
   browserSessionID: string;
@@ -639,7 +640,7 @@ async function authenticate(
         minWidth: 640,
         minHeight: 480,
         show: false,
-        title: "OpenConnect Authentication",
+        title: localize("OpenConnect Authentication"),
         autoHideMenuBar: true,
         webPreferences: {
           partition: browserPartition,
