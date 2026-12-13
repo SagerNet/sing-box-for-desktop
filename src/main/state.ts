@@ -6,7 +6,7 @@ import type { Group } from "../shared/gen/daemon/started_service_pb";
 import { DaemonOwnership } from "../shared/gen/experimental/boxdd/desktop_service_pb";
 import type { DaemonConnectionState } from "../shared/ipc";
 import { desktopService, startedService } from "./daemon";
-import { preferredLocale } from "./locale";
+import { desktopLanguage } from "./locale";
 import { onPreferenceChanged } from "./preferences";
 import { bundledDaemonVersion, probeService } from "./repair";
 
@@ -47,7 +47,7 @@ class DaemonState extends EventEmitter {
   private async syncLocale(): Promise<void> {
     try {
       await desktopService!.setLocale(
-        { locale: preferredLocale() },
+        { locale: desktopLanguage() },
         { timeoutMs: HANDSHAKE_TIMEOUT },
       );
     } catch {}

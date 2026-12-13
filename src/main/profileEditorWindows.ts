@@ -10,6 +10,7 @@ import {
 } from "../shared/ipc";
 import { captureRuntimeCrash } from "./appReports";
 import { developmentRendererURL } from "./development";
+import { localize } from "./locale";
 import { resourcePath } from "./resources";
 import { titleBarOverlay } from "./titleBarOverlay";
 
@@ -43,7 +44,7 @@ export function registerProfileEditorWindows(onAllClosed: () => void): Set<Brows
         minHeight: 400,
         show: true,
         backgroundColor: overlay?.color,
-        title: readOnly ? "View Content" : "Edit Content",
+        title: localize(readOnly ? "View Content" : "Edit Content"),
         titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "hidden",
         trafficLightPosition: process.platform === "darwin" ? { x: 18, y: 19 } : undefined,
         titleBarOverlay: overlay,

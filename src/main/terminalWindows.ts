@@ -10,10 +10,9 @@ import {
   TERMINAL_WINDOW_OPEN,
 } from "../shared/ipc";
 import type { TerminalContextMenuResult } from "../shared/ipc";
-import { desktopLanguageFromLocale, translateDesktop } from "../shared/translations";
 import { captureRuntimeCrash } from "./appReports";
 import { developmentRendererURL } from "./development";
-import { preferredLocale } from "./locale";
+import { localize } from "./locale";
 import { resourcePath } from "./resources";
 import { titleBarOverlay } from "./titleBarOverlay";
 
@@ -51,16 +50,15 @@ export function registerTerminalWindows(onAllClosed: () => void): Set<BrowserWin
       if (window.isDestroyed()) {
         return null;
       }
-      const language = desktopLanguageFromLocale(preferredLocale());
       const action = await new Promise<"copy" | "paste" | null>((resolve) => {
         Menu.buildFromTemplate([
           {
-            label: translateDesktop(language, "Copy"),
+            label: localize("Copy"),
             enabled: selectionText !== "",
             click: () => resolve("copy"),
           },
           {
-            label: translateDesktop(language, "Paste"),
+            label: localize("Paste"),
             enabled: pasteEnabled,
             click: () => resolve("paste"),
           },
