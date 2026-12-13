@@ -16,6 +16,7 @@ import type {
 import { writeApplicationCacheFile } from "./appCache";
 import * as appReports from "./appReports";
 import { desktopService } from "./daemon";
+import { localize } from "./locale";
 
 function requireDesktopService() {
   if (desktopService === null) {
@@ -263,8 +264,8 @@ async function saveArchive(fileName: string, data: Uint8Array, encrypted: boolea
   const result = await dialog.showSaveDialog({
     defaultPath: fileName,
     filters: encrypted
-      ? [{ name: "age encrypted archive", extensions: ["age"] }]
-      : [{ name: "ZIP archive", extensions: ["zip"] }],
+      ? [{ name: localize("age encrypted archive"), extensions: ["age"] }]
+      : [{ name: localize("ZIP archive"), extensions: ["zip"] }],
   });
   if (result.canceled || !result.filePath) {
     return false;

@@ -2,10 +2,8 @@ import { Menu, Tray, app, nativeImage, screen } from "electron";
 import type { MenuItemConstructorOptions, NativeImage, Rectangle } from "electron";
 
 import { ServiceStatus_Type } from "../shared/gen/daemon/started_service_pb";
-import { desktopLanguageFromLocale, translateDesktop } from "../shared/translations";
-import type { DesktopMessageKey } from "../shared/translations";
 import { managedService, startedService } from "./daemon";
-import { preferredLocale } from "./locale";
+import { localize } from "./locale";
 import { onPreferenceChanged } from "./preferences";
 import { onProfilesChanged, profilesState, selectProfile, startSelectedProfile } from "./profiles";
 import { resourcePath } from "./resources";
@@ -55,10 +53,6 @@ function clickAnchor(clickX: number, clickY: number): Rectangle {
   return { x, y, width: 0, height: 0 };
 }
 
-function translate(key: DesktopMessageKey): string {
-  return translateDesktop(desktopLanguageFromLocale(preferredLocale()), key);
-}
-
 function ignoreErrors(promise: Promise<unknown> | undefined) {
   void promise?.catch((error) => {
     console.error("tray action:", error);
@@ -69,7 +63,7 @@ function groupsSubmenu(): MenuItemConstructorOptions[] {
   const selectableGroups = daemonState.groups.filter((group) => group.selectable);
   const items: MenuItemConstructorOptions[] = [
     {
-      label: translate("URLTest All"),
+      label: localize("URLTest All"),
       click: () => {
         for (const group of selectableGroups) {
           ignoreErrors(startedService?.uRLTest({ outboundTag: group.tag }));
@@ -77,7 +71,7 @@ function groupsSubmenu(): MenuItemConstructorOptions[] {
       },
     },
     {
-      label: translate("Close All Connections"),
+      label: localize("Close All Connections"),
       click: () => ignoreErrors(startedService?.closeAllConnections({})),
     },
     { type: "separator" },
@@ -87,7 +81,7 @@ function groupsSubmenu(): MenuItemConstructorOptions[] {
       label: group.tag,
       submenu: [
         {
-          label: translate("URLTest"),
+          label: localize("URLTest"),
           click: () => ignoreErrors(startedService?.uRLTest({ outboundTag: group.tag })),
         },
         { type: "separator" },
@@ -112,25 +106,25 @@ function buildTrayTemplate(): MenuItemConstructorOptions[] {
   const template: MenuItemConstructorOptions[] = [{ label: "sing-box", enabled: false }];
   if (started) {
     template.push({
-      label: translate("Stop"),
+      label: localize("Stop"),
       click: () => ignoreErrors(managedService?.stopService({})),
     });
   } else {
     template.push({
-      label: translate("Start"),
+      label: localize("Start"),
       enabled: daemonState.connection.phase === "connected",
       click: () => ignoreErrors(startSelectedProfile()),
     });
   }
   template.push({ type: "separator" });
   if (started && daemonState.groups.some((group) => group.selectable)) {
-    template.push({ label: translate("Group"), submenu: groupsSubmenu() });
+    template.push({ label: localize("Group"), submenu: groupsSubmenu() });
   }
   template.push({
-    label: translate("Profiles"),
+    label: localize("Profiles"),
     submenu:
       profiles.length === 0
-        ? [{ label: translate("No profiles"), enabled: false }]
+        ? [{ label: localize("No profiles"), enabled: false }]
         : profiles.map((profile) => ({
             label: profile.name,
             type: "radio" as const,
@@ -139,8 +133,8 @@ function buildTrayTemplate(): MenuItemConstructorOptions[] {
           })),
   });
   template.push({ type: "separator" });
-  template.push({ label: translate("Open"), click: () => openWindow() });
-  template.push({ label: translate("Quit"), click: () => app.quit() });
+  template.push({ label: localize("Open"), click: () => openWindow() });
+  template.push({ label: localize("Quit"), click: () => app.quit() });
   return template;
 }
 
