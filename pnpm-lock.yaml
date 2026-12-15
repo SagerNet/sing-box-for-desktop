@@ -212,7 +212,7 @@ overrides:
   dbus-next>usocket: '-'
 
 patchedDependencies:
-  app-builder-lib@26.18.1: db2fc2235d3d64dfb1d9f1c6a45d3bce552f785751032982f02e6a53621295d9
+  app-builder-lib@26.18.1: bdcf7fb75a7b41b077029489668bba475f03bf9691ac3f1a6ab6932526b872cc
 
 importers:
 
@@ -264,15 +264,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      '@types/semver':
-        specifier: ^7.8.0
-        version: 7.8.0
       '@vitejs/plugin-react':
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
-      cross-spawn:
-        specifier: ^8.0.0
-        version: 8.0.0
       electron:
         specifier: ^45.8.0
         version: 45.8.0(supports-color@7.2.0)
@@ -288,9 +282,6 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
-      semver:
-        specifier: ^7.8.6
-        version: 7.8.6
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -1009,9 +1000,6 @@ packages:
   '@types/responselike@1.0.3':
     resolution: {integrity: sha512-H/+L+UkTV33uf49PH5pCAUBVPNj2nDBXTN+qS1dOwyyg24l3CcicicCA7ca+HMvJBZcFgl5r8e+RR6elsb4Lyw==}
 
-  '@types/semver@7.8.0':
-    resolution: {integrity: sha512-1mAINjtQCXXeLkJ9ehXkwOcBpqtLxiVtKhpUf83DdRNdQKV0iXZpaHYqRr7nj+wvxuJzoAmAwXI+sCNMv1CzLQ==}
-
   '@typescript/typescript-aix-ppc64@7.0.2':
     resolution: {integrity: sha512-MTKKkWB7p/0E9xi1d1tHtZ5PiLkGEMIq88pK2CubZjOsLtYTLqhgIgi6zepFa+9GHZ6h05NMCkQxGKiPXMxXtQ==}
     engines: {node: '>=16.20.0'}
@@ -1342,10 +1330,6 @@ packages:
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
-
-  cross-spawn@8.0.0:
-    resolution: {integrity: sha512-2/KkEzBTPqb9q9+cS43hbAmkAeD9WDSNAwXbwJz4bRbntJnMpFamzCCDfhzgGIp8HnZ8dkSmhPpcHGWTGlqd3g==}
-    engines: {node: '>=22.13.0'}
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
@@ -1967,10 +1951,6 @@ packages:
   path-key@3.1.1:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
-
-  path-key@4.0.0:
-    resolution: {integrity: sha512-haREypq7xkM7ErfgIyA0z+Bj4AGKlMSdlQE2jvJo6huWD1EdkKYV+G/T4nq0YEF2vgTT8kqMFKo1uHn950r4SQ==}
-    engines: {node: '>=12'}
 
   path-scurry@3.0.3:
     resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
@@ -2999,8 +2979,6 @@ snapshots:
     dependencies:
       '@types/node': 26.6.11
 
-  '@types/semver@7.8.0': {}
-
   '@typescript/typescript-aix-ppc64@7.0.2':
     optional: true
 
@@ -3092,7 +3070,7 @@ snapshots:
     dependencies:
       color-convert: 2.0.1
 
-  app-builder-lib@26.18.1(patch_hash=db2fc2235d3d64dfb1d9f1c6a45d3bce552f785751032982f02e6a53621295d9)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0):
+  app-builder-lib@26.18.1(patch_hash=bdcf7fb75a7b41b077029489668bba475f03bf9691ac3f1a6ab6932526b872cc)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0):
     dependencies:
       '@electron/asar': 3.4.1
       '@electron/fuses': 1.8.0
@@ -3298,11 +3276,6 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
-  cross-spawn@8.0.0:
-    dependencies:
-      path-key: 4.0.0
-      shebang-command: 2.0.0
-
   csstype@3.2.4: {}
 
   dbus-next@0.10.2:
@@ -3355,7 +3328,7 @@ snapshots:
 
   dmg-builder@26.18.1(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.18.1(patch_hash=db2fc2235d3d64dfb1d9f1c6a45d3bce552f785751032982f02e6a53621295d9)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
+      app-builder-lib: 26.18.1(patch_hash=bdcf7fb75a7b41b077029489668bba475f03bf9691ac3f1a6ab6932526b872cc)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
       builder-util: 26.18.1(supports-color@7.2.0)
       fs-extra: 10.1.0
       js-yaml: 4.3.3
@@ -3387,7 +3360,7 @@ snapshots:
 
   electron-builder-squirrel-windows@26.18.1(dmg-builder@26.18.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.18.1(patch_hash=db2fc2235d3d64dfb1d9f1c6a45d3bce552f785751032982f02e6a53621295d9)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
+      app-builder-lib: 26.18.1(patch_hash=bdcf7fb75a7b41b077029489668bba475f03bf9691ac3f1a6ab6932526b872cc)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
       builder-util: 26.18.1(supports-color@7.2.0)
       electron-winstaller: 5.4.0(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -3396,7 +3369,7 @@ snapshots:
 
   electron-builder@26.18.1(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0):
     dependencies:
-      app-builder-lib: 26.18.1(patch_hash=db2fc2235d3d64dfb1d9f1c6a45d3bce552f785751032982f02e6a53621295d9)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
+      app-builder-lib: 26.18.1(patch_hash=bdcf7fb75a7b41b077029489668bba475f03bf9691ac3f1a6ab6932526b872cc)(dmg-builder@26.18.1)(electron-builder-squirrel-windows@26.18.1)(supports-color@7.2.0)
       builder-util: 26.18.1(supports-color@7.2.0)
       builder-util-runtime: 9.7.1(supports-color@7.2.0)
       chalk: 4.1.2
@@ -3960,8 +3933,6 @@ snapshots:
   path-is-absolute@1.0.1: {}
 
   path-key@3.1.1: {}
-
-  path-key@4.0.0: {}
 
   path-scurry@3.0.3:
     dependencies:

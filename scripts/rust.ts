@@ -1,8 +1,7 @@
+import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { spawnSync } from "cross-spawn";
 
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -27,7 +26,7 @@ export function runChecked(
   }
 }
 
-export function commandOutput(command: string, commandArguments: string[]): string {
+function commandOutput(command: string, commandArguments: string[]): string {
   const result = spawnSync(command, commandArguments, {
     cwd: repositoryRoot,
     encoding: "utf-8",
@@ -41,13 +40,9 @@ export function commandOutput(command: string, commandArguments: string[]): stri
   return result.stdout.trim();
 }
 
-export function rustSysroot(): string {
-  return commandOutput("rustc", ["--print", "sysroot"]);
-}
-
 export function ensureRustTarget(target: string) {
   const targetLibraryDirectory = path.join(
-    rustSysroot(),
+    commandOutput("rustc", ["--print", "sysroot"]),
     "lib",
     "rustlib",
     target,

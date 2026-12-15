@@ -43,9 +43,6 @@ import {
   TERMINAL_CONTEXT_MENU,
   TERMINAL_WINDOW_CLOSE,
   TERMINAL_WINDOW_OPEN,
-  UPDATES_CALL,
-  UPDATES_PRESENT,
-  UPDATES_STATE_CHANGED,
 } from "../shared/ipc";
 import type {
   DaemonConnectionState,
@@ -57,7 +54,6 @@ import type {
   TaildropDownloadProgress,
   TaildropSendEvent,
   TaildropSendFile,
-  UpdatesState,
 } from "../shared/ipc";
 
 async function callResult<T>(channel: string, method: string, ...callArguments: unknown[]): Promise<T> {
@@ -91,19 +87,6 @@ function callCore<T>(method: string, ...callArguments: unknown[]): Promise<T> {
 function callReports<T>(method: string, ...callArguments: unknown[]): Promise<T> {
   return callResult(REPORTS_CALL, method, ...callArguments);
 }
-
-let updatePresentationPending = false;
-const updatePresentationListeners = new Set<() => void>();
-
-ipcRenderer.on(UPDATES_PRESENT, () => {
-  if (updatePresentationListeners.size === 0) {
-    updatePresentationPending = true;
-    return;
-  }
-  for (const listener of updatePresentationListeners) {
-    listener();
-  }
-});
 
 const bridge: DesktopBridge = {
   platform: process.platform,
@@ -264,36 +247,6 @@ const bridge: DesktopBridge = {
     cacheSize: () => callSettings("cacheSize"),
     clearCache: () => callSettings("clearCache"),
   },
-  updates: {
-    state: () => callResult(UPDATES_CALL, "state"),
-    check: () => callResult(UPDATES_CALL, "check"),
-    getGitHubToken: () => callResult(UPDATES_CALL, "getGitHubToken"),
-    setGitHubToken: (value) => callResult(UPDATES_CALL, "setGitHubToken", value),
-    downloadAndInstall: () => callResult(UPDATES_CALL, "downloadAndInstall"),
-    installWithElevation: () => callResult(UPDATES_CALL, "installWithElevation"),
-    setTrack: (track) => callResult(UPDATES_CALL, "setTrack", track),
-    setCheckUpdateEnabled: (value) =>
-      callResult(UPDATES_CALL, "setCheckUpdateEnabled", value),
-    setPrompted: () => callResult(UPDATES_CALL, "setPrompted"),
-    markShown: () => callResult(UPDATES_CALL, "markShown"),
-    onStateChanged: (listener) => {
-      const handler = (_event: IpcRendererEvent, state: UpdatesState) => listener(state);
-      ipcRenderer.on(UPDATES_STATE_CHANGED, handler);
-      return () => {
-        ipcRenderer.removeListener(UPDATES_STATE_CHANGED, handler);
-      };
-    },
-    onPresentRequested: (listener) => {
-      updatePresentationListeners.add(listener);
-      if (updatePresentationPending) {
-        updatePresentationPending = false;
-        listener();
-      }
-      return () => {
-        updatePresentationListeners.delete(listener);
-      };
-    },
-  },
   taildrop: {
     pathForFile: (file) => webUtils.getPathForFile(file),
     startSend: (sessionID, request) => {
@@ -327,7 +280,6 @@ const bridge: DesktopBridge = {
   },
   app: {
     version: () => callResult(APP_CALL, "version"),
-    shareFile: (fileName, data) => callResult(APP_CALL, "shareFile", fileName, data),
     showMainWindow: () => callResult(APP_CALL, "showMainWindow"),
     closeTrayMenu: () => callResult(APP_CALL, "closeTrayMenu"),
     quit: () => callResult(APP_CALL, "quit"),

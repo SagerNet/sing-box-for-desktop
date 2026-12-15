@@ -29,7 +29,6 @@ import {
   type TaildropSendClientMessageSchema,
 } from "../shared/gen/daemon/started_service_pb";
 import { startedService } from "./daemon";
-import { safeFileName, scheduleTemporaryRemoval, shareFilePath } from "./sharing";
 
 // Electron rebuilds the argv of a second instance from the Chromium command line,
 // which moves every switch ahead of the positional arguments.
@@ -201,6 +200,39 @@ async function receiveFile(
   }
 }
 
+function safeFileName(fileName: string): string {
+  let name = fileName
+    .replace(/[\u0000-\u001f<>:"/\\|?*]/gu, "_")
+    .replace(/[ .]+$/u, "");
+  if (name.length === 0) {
+    return "file";
+  }
+  const baseName = name.split(".", 1)[0];
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/iu.test(baseName)) {
+    name = `_${name}`;
+  }
+  const extensionPosition = name.lastIndexOf(".");
+  const extension =
+    extensionPosition > 0 && name.length - extensionPosition <= 20
+      ? name.slice(extensionPosition)
+      : "";
+  let stem = name.slice(0, name.length - extension.length);
+  const maximumStemLength = 180 - extension.length;
+  while (stem.length > maximumStemLength) {
+    const characters = Array.from(stem);
+    characters.pop();
+    stem = characters.join("").replace(/[ .]+$/u, "");
+  }
+  return stem.length === 0 ? "file" : stem + extension;
+}
+
+function scheduleTemporaryRemoval(directory: string) {
+  const timer = setTimeout(() => {
+    void rm(directory, { recursive: true, force: true });
+  }, 10 * 60 * 1000);
+  timer.unref();
+}
+
 async function saveDownload(
   client: Client<typeof StartedService>,
   window: BrowserWindow,
@@ -223,9 +255,8 @@ async function saveDownload(
   return true;
 }
 
-async function openOrShareDownload(
+async function openDownload(
   client: Client<typeof StartedService>,
-  window: BrowserWindow,
   request: TaildropDownloadRequest,
   onProgress: (transferred: number, size: number) => void,
 ): Promise<boolean> {
@@ -234,13 +265,9 @@ async function openOrShareDownload(
   const path = join(directory, name);
   try {
     await receiveFile(client, request.endpointTag, request.name, path, onProgress);
-    if (request.action === "open") {
-      const failure = await shell.openPath(path);
-      if (failure !== "") {
-        throw new Error(failure);
-      }
-    } else {
-      await shareFilePath(window, path, name);
+    const failure = await shell.openPath(path);
+    if (failure !== "") {
+      throw new Error(failure);
     }
   } catch (error) {
     await rm(directory, { recursive: true, force: true }).catch(() => undefined);
@@ -322,7 +349,7 @@ export function registerTaildrop() {
         const saved =
           request.action === "save"
             ? await saveDownload(client, window, request, onProgress)
-            : await openOrShareDownload(client, window, request, onProgress);
+            : await openDownload(client, request, onProgress);
         return { ok: true, value: saved };
       } catch (error) {
         return { ok: false, error: error instanceof Error ? error.message : String(error) };

@@ -6,7 +6,6 @@ import { parseArgs } from "node:util";
 
 import { findBoxDirectory } from "./sing-box";
 import { buildHostWaylandMenuModule, waylandMenuSourcePaths } from "./waylandMenu";
-import { buildWindowsShareModule } from "./windowsShare";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const singBoxDirectory = findBoxDirectory();
@@ -75,24 +74,6 @@ function ensureGenerated() {
 function moduleIsCurrent(outputPath: string, sourcePaths: string[]): boolean {
   const outputModifiedAt = fs.existsSync(outputPath) ? fs.statSync(outputPath).mtimeMs : 0;
   return sourcePaths.every((sourcePath) => fs.statSync(sourcePath).mtimeMs <= outputModifiedAt);
-}
-
-async function ensureWindowsShareModule() {
-  const moduleDirectory = path.join(repositoryRoot, "native", "windows-share");
-  const outputPath = path.join(moduleDirectory, "build", "Release", "windows_share.node");
-  const sourcePaths = [
-    path.join(moduleDirectory, "Cargo.lock"),
-    path.join(moduleDirectory, "Cargo.toml"),
-    path.join(moduleDirectory, "build.rs"),
-    path.join(moduleDirectory, "src", "lib.rs"),
-  ];
-  if (moduleIsCurrent(outputPath, sourcePaths)) {
-    return;
-  }
-  await buildWindowsShareModule(process.arch, outputPath);
-  if (!fs.existsSync(outputPath)) {
-    throw new Error(`Windows sharing module does not exist: ${outputPath}`);
-  }
 }
 
 function ensureWaylandMenuModule() {
@@ -182,15 +163,8 @@ async function main(): Promise<number> {
     ensureWaylandMenuModule();
   }
   if (commandLine["daemon-socket"]) {
-    if (process.platform === "win32") {
-      await ensureWindowsShareModule();
-    }
     applicationProcess = startApplication(commandLine["daemon-socket"]);
     return applicationExitCode(applicationProcess);
-  }
-  if (process.platform === "win32") {
-    console.error("automatic daemon startup requires a unix domain socket, pass --daemon-socket <path> instead");
-    return 1;
   }
   runChecked(
     "go",

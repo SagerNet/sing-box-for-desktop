@@ -5,8 +5,6 @@ import type { DesktopSettings, ProfilesResult, TraySpeedMode } from "../shared/i
 import { applicationCacheSize, clearApplicationCache } from "./appCache";
 import { parseBooleanPreference, Preference } from "./database";
 import { openAtLogin, setOpenAtLogin } from "./loginItem";
-import { parseMainWindowState } from "./windowState";
-import type { MainWindowState } from "./windowState";
 
 function parsePositiveNumber(value: unknown): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
@@ -53,18 +51,8 @@ const trayInBackgroundPreference = new Preference(
   true,
   parseBooleanPreference,
 );
-const mainWindowStatePreference = new Preference<MainWindowState | undefined>(
-  "main_window_state",
-  undefined,
-  parseMainWindowState,
-);
 
 let setTrayVisibility: (enabled: boolean) => void = () => {};
-
-export function storedMainWindowState(): MainWindowState | undefined {
-  const state = mainWindowStatePreference.get();
-  return state === undefined ? undefined : { ...state };
-}
 
 export function trayEnabled(): boolean {
   return trayEnabledPreference.get();
@@ -72,10 +60,6 @@ export function trayEnabled(): boolean {
 
 export function trayInBackground(): boolean {
   return trayEnabledPreference.get() && trayInBackgroundPreference.get();
-}
-
-export async function saveMainWindowState(state: MainWindowState): Promise<void> {
-  mainWindowStatePreference.set({ ...state });
 }
 
 export async function serviceStartOptions(): Promise<{

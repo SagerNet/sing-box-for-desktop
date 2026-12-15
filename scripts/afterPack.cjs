@@ -17,28 +17,12 @@ function normalizeModificationTimes(directory, timestamp) {
 }
 
 exports.afterPack = async (context) => {
-  if (context.electronPlatformName === "linux") {
-    const sourceDateEpoch = process.env.SOURCE_DATE_EPOCH;
-    if (sourceDateEpoch === undefined || !/^[0-9]+$/u.test(sourceDateEpoch)) {
-      throw new Error("SOURCE_DATE_EPOCH is not set");
-    }
-    normalizeModificationTimes(
-      context.appOutDir,
-      new Date(Number(sourceDateEpoch) * 1000),
-    );
-    return;
+  const sourceDateEpoch = process.env.SOURCE_DATE_EPOCH;
+  if (sourceDateEpoch === undefined || !/^[0-9]+$/u.test(sourceDateEpoch)) {
+    throw new Error("SOURCE_DATE_EPOCH is not set");
   }
-  if (context.electronPlatformName !== "win32") {
-    return;
-  }
-  for (const relativePath of [
-    ["daemon", "sing-box-daemon.exe"],
-    ["native", "windows_share.node"],
-  ]) {
-    const executablePath = path.join(context.appOutDir, "resources", ...relativePath);
-    const signed = await context.packager.signIf(executablePath);
-    if (!signed) {
-      throw new Error(`failed to sign ${relativePath.join("/")}`);
-    }
-  }
+  normalizeModificationTimes(
+    context.appOutDir,
+    new Date(Number(sourceDateEpoch) * 1000),
+  );
 };

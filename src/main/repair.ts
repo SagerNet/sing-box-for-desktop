@@ -4,16 +4,11 @@ import { join } from "node:path";
 
 import { SETUP_CALL } from "../shared/ipc";
 import type { ProfilesResult } from "../shared/ipc";
-import { applicationPaths } from "./applicationPaths";
 
-const EXIT_CODE_CANCELLED = 1223;
-const EXIT_CODE_LAUNCH_FAILED = 1224;
-
-const repairSupported = process.platform === "win32" || process.platform === "linux";
+const PKEXEC_EXIT_CODE_CANCELLED = 126;
 
 export function daemonBinaryPath(): string {
-  const binaryName =
-    process.platform === "win32" ? "sing-box-daemon.exe" : "sing-box-daemon";
+  const binaryName = "sing-box-daemon";
   if (app.isPackaged) {
     return join(process.resourcesPath, "daemon", binaryName);
   }
@@ -27,7 +22,7 @@ function runDaemonBinary(
     execFile(
       daemonBinaryPath(),
       commandArguments,
-      { timeout: 10000, windowsHide: true },
+      { timeout: 10000 },
       (error, stdout) => {
         if (error && typeof error.code !== "number") {
           reject(error);
@@ -62,7 +57,7 @@ export function bundledDaemonVersion(): Promise<string | null> {
 export type ServiceProbeResult = "not-installed" | "not-running" | "running" | null;
 
 export async function probeService(): Promise<ServiceProbeResult> {
-  if (!repairSupported) {
+  if (process.platform !== "linux") {
     return null;
   }
   try {
@@ -82,161 +77,46 @@ export async function probeService(): Promise<ServiceProbeResult> {
   }
 }
 
-function powerShellQuote(value: string): string {
-  return `'${value.replaceAll("'", "''")}'`;
-}
-
-function windowsCommandLineQuote(value: string): string {
-  if (value !== "" && !/[\s"]/u.test(value)) {
-    return value;
+function repair(action: "restart" | "start"): Promise<boolean> {
+  if (process.platform !== "linux") {
+    throw new Error("service repair is not supported on this platform");
   }
-  let quoted = '"';
-  let backslashes = 0;
-  for (const character of value) {
-    if (character === "\\") {
-      backslashes += 1;
-      continue;
-    }
-    if (character === '"') {
-      quoted += "\\".repeat(backslashes * 2 + 1) + '"';
-      backslashes = 0;
-      continue;
-    }
-    quoted += "\\".repeat(backslashes) + character;
-    backslashes = 0;
-  }
-  return quoted + "\\".repeat(backslashes * 2) + '"';
-}
-
-const PKEXEC_EXIT_CODE_CANCELLED = 126;
-
-function runElevatedLinux(commandArguments: string[]): Promise<number> {
   return new Promise((resolve, reject) => {
     execFile(
       "pkexec",
-      [daemonBinaryPath(), ...commandArguments],
+      [daemonBinaryPath(), "service", action],
       { timeout: 120000 },
       (error, _stdout, stderr) => {
-        if (error && typeof error.code !== "number") {
-          if (error.code === "ENOENT") {
-            resolve(EXIT_CODE_LAUNCH_FAILED);
-            return;
-          }
-          reject(error);
-          return;
-        }
         if (error === null) {
-          resolve(0);
+          resolve(true);
           return;
         }
-        const exitCode = error.code as number;
-        if (exitCode === PKEXEC_EXIT_CODE_CANCELLED) {
-          resolve(EXIT_CODE_CANCELLED);
+        if (error.code === PKEXEC_EXIT_CODE_CANCELLED) {
+          resolve(false);
+          return;
+        }
+        if (error.code === "ENOENT") {
+          reject(new Error("failed to launch the elevated service command"));
+          return;
+        }
+        if (typeof error.code !== "number") {
+          reject(error);
           return;
         }
         const message = stderr
           .split("\n")
           .map((line) => line.trim())
           .find((line) => line !== "");
-        if (message !== undefined) {
-          reject(new Error(message));
-          return;
-        }
-        resolve(exitCode);
+        reject(new Error(message ?? `service ${action} failed with exit code ${error.code}`));
       },
     );
   });
-}
-
-function runElevatedWindows(commandArguments: string[]): Promise<number> {
-  const argumentList = commandArguments.map(windowsCommandLineQuote).join(" ");
-  const script = [
-    "try {",
-    "$startInfo = [System.Diagnostics.ProcessStartInfo]::new()",
-    `$startInfo.FileName = ${powerShellQuote(daemonBinaryPath())}`,
-    `$startInfo.Arguments = ${powerShellQuote(argumentList)}`,
-    "$startInfo.UseShellExecute = $true",
-    "$startInfo.Verb = 'runas'",
-    "$process = [System.Diagnostics.Process]::Start($startInfo)",
-    "$process.WaitForExit()",
-    "exit $process.ExitCode",
-    "} catch {",
-    "$exception = $_.Exception",
-    "while ($null -ne $exception) {",
-    "if ($exception -is [System.ComponentModel.Win32Exception] -and $exception.NativeErrorCode -eq 1223) {",
-    `exit ${EXIT_CODE_CANCELLED}`,
-    "}",
-    "$exception = $exception.InnerException",
-    "}",
-    `exit ${EXIT_CODE_LAUNCH_FAILED}`,
-    "}",
-  ].join("\n");
-  return new Promise((resolve, reject) => {
-    execFile(
-      "powershell.exe",
-      ["-NoProfile", "-NonInteractive", "-Command", script],
-      { timeout: 120000, windowsHide: true },
-      (error) => {
-        if (error && typeof error.code !== "number") {
-          reject(error);
-          return;
-        }
-        resolve(error === null ? 0 : (error.code as number));
-      },
-    );
-  });
-}
-
-export async function runElevatedServiceCommand(
-  commandArguments: string[],
-): Promise<boolean> {
-  if (process.platform !== "win32" && process.platform !== "linux") {
-    throw new Error("elevated service commands are not supported on this platform");
-  }
-  const exitCode = await (process.platform === "linux"
-    ? runElevatedLinux(commandArguments)
-    : runElevatedWindows(commandArguments));
-  if (exitCode === 0) {
-    return true;
-  }
-  if (exitCode === EXIT_CODE_CANCELLED) {
-    return false;
-  }
-  if (exitCode === EXIT_CODE_LAUNCH_FAILED) {
-    throw new Error("failed to launch the elevated service command");
-  }
-  throw new Error(`service command failed with exit code ${exitCode}`);
-}
-
-async function repair(action: "install" | "start", onRepaired: () => void): Promise<boolean> {
-  if (!repairSupported) {
-    throw new Error("service repair is not supported on this platform");
-  }
-  const serviceAction = process.platform === "linux" && action === "install" ? "restart" : action;
-  const commandArguments = ["service", serviceAction];
-  if (process.platform === "win32" && action === "install") {
-    commandArguments.push("--working-directory", applicationPaths().daemonData);
-  }
-  const exitCode = await (process.platform === "linux"
-    ? runElevatedLinux(commandArguments)
-    : runElevatedWindows(commandArguments));
-  if (exitCode === 0) {
-    onRepaired();
-    return true;
-  }
-  if (exitCode === EXIT_CODE_CANCELLED) {
-    return false;
-  }
-  if (exitCode === EXIT_CODE_LAUNCH_FAILED) {
-    throw new Error("failed to launch the elevated service command");
-  }
-  throw new Error(`service ${serviceAction} failed with exit code ${exitCode}`);
 }
 
 export function registerSetup(onRepaired: () => void) {
-  const handlers: Record<string, () => Promise<unknown>> = {
-    repairInstall: () => repair("install", onRepaired),
-    repairStart: () => repair("start", onRepaired),
+  const handlers: Record<string, () => Promise<boolean>> = {
+    repairInstall: () => repair("restart"),
+    repairStart: () => repair("start"),
   };
   ipcMain.handle(SETUP_CALL, async (_event, method: string): Promise<ProfilesResult> => {
     const handler = handlers[method];
@@ -244,8 +124,11 @@ export function registerSetup(onRepaired: () => void) {
       return { ok: false, error: `unknown setup method: ${method}` };
     }
     try {
-      const value = await handler();
-      return { ok: true, value };
+      const repaired = await handler();
+      if (repaired) {
+        onRepaired();
+      }
+      return { ok: true, value: repaired };
     } catch (error) {
       return { ok: false, error: error instanceof Error ? error.message : String(error) };
     }
