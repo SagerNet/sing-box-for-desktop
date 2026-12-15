@@ -1,8 +1,8 @@
 diff --git a/templates/nsis/installSection.nsh b/templates/nsis/installSection.nsh
-index 4508b2c..0463c18 100644
+index 053772f..76736f7 100644
 --- a/templates/nsis/installSection.nsh
 +++ b/templates/nsis/installSection.nsh
-@@ -9,5 +9,8 @@ StrCpy $appExe "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+@@ -11,5 +11,8 @@ StrCpy $appExe "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
  # must be called before uninstallOldVersion
  !insertmacro setLinkVars
 -
@@ -20,7 +20,7 @@ index 4508b2c..0463c18 100644
 +!endif
 +
  Var /GLOBAL keepShortcuts
-@@ -52,5 +58,8 @@ ${if} $isTryToKeepShortcuts == "true"
+@@ -49,5 +55,8 @@ ${if} $isTryToKeepShortcuts == "true"
    ${endIf}
  ${endif}
 -
@@ -30,7 +30,7 @@ index 4508b2c..0463c18 100644
 +
  !insertmacro uninstallOldVersion SHELL_CONTEXT
  !insertmacro handleUninstallResult SHELL_CONTEXT
-@@ -65,5 +74,8 @@ SetOutPath $INSTDIR
+@@ -63,5 +72,8 @@ SetOutPath $INSTDIR
    File /oname=uninstallerIcon.ico "${UNINSTALLER_ICON}"
  !endif
 -
@@ -41,10 +41,10 @@ index 4508b2c..0463c18 100644
  !insertmacro installApplicationFiles
  !insertmacro registryAddInstallInfo
 diff --git a/templates/nsis/assistedInstaller.nsh b/templates/nsis/assistedInstaller.nsh
-index 3c6bb19..91f87e8 100644
+index b7f4752..4dda33e 100644
 --- a/templates/nsis/assistedInstaller.nsh
 +++ b/templates/nsis/assistedInstaller.nsh
-@@ -12,4 +12,8 @@
+@@ -13,4 +13,8 @@
    !ifmacrodef licensePage
 -    !insertmacro skipPageIfUpdated
 +    !ifmacrodef customLicensePagePre
@@ -55,26 +55,26 @@ index 3c6bb19..91f87e8 100644
      !insertmacro licensePage
    !endif
 diff --git a/templates/nsis/include/allowOnlyOneInstallerInstance.nsh b/templates/nsis/include/allowOnlyOneInstallerInstance.nsh
-index b0937c5..2c14203 100644
+index 7d08e55..2e00143 100644
 --- a/templates/nsis/include/allowOnlyOneInstallerInstance.nsh
 +++ b/templates/nsis/include/allowOnlyOneInstallerInstance.nsh
 @@ -66 +66 @@
--    nsExec::Exec `"$PowerShellPath" -C "if ((Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')}).Count -gt 0) { exit 0 } else { exit 1 }"`
-+    nsExec::Exec `"$PowerShellPath" -C "if ((Get-CimInstance -ClassName Win32_Process | ? {$$_.ProcessId -ne $pid -and $$_.Path -and $$_.Path.StartsWith('$INSTDIR'.TrimEnd('\') + '\', 'CurrentCultureIgnoreCase')}).Count -gt 0) { exit 0 } else { exit 1 }"`
+-    nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -C "if ((Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')}).Count -gt 0) { exit 0 } else { exit 1 }"`
++    nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -C "if ((Get-CimInstance -ClassName Win32_Process | ? {$$_.ProcessId -ne $pid -and $$_.Path -and $$_.Path.StartsWith('$INSTDIR'.TrimEnd('\') + '\', 'CurrentCultureIgnoreCase')}).Count -gt 0) { exit 0 } else { exit 1 }"`
 @@ -94 +94 @@
--    nsExec::Exec `"$PowerShellPath" -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
-+    nsExec::Exec `"$PowerShellPath" -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.ProcessId -ne $pid -and $$_.Path -and $$_.Path.StartsWith('$INSTDIR'.TrimEnd('\') + '\', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
+-    nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.Path -and $$_.Path.StartsWith('$INSTDIR', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
++    nsExec::Exec `"$PowerShellPath" -NoProfile -NonInteractive -C "Get-CimInstance -ClassName Win32_Process | ? {$$_.ProcessId -ne $pid -and $$_.Path -and $$_.Path.StartsWith('$INSTDIR'.TrimEnd('\') + '\', 'CurrentCultureIgnoreCase')} | % { Stop-Process -Id $$_.ProcessId $0 }"`
 @@ -119,5 +119,2 @@
        ${endIf}
 -      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "$(appRunning)" /SD IDOK IDOK doStopProcess
 -      Quit
 -
        doStopProcess:
-@@ -122 +119 @@
+@@ -125 +122 @@
 -      DetailPrint "$(appClosing)"
 +      DetailPrint "$(closingApplication)"
 diff --git a/templates/nsis/multiUser.nsh b/templates/nsis/multiUser.nsh
-index 5b95e10..ddc04eb 100644
+index a810c82..e691288 100644
 --- a/templates/nsis/multiUser.nsh
 +++ b/templates/nsis/multiUser.nsh
 @@ -84,3 +84,9 @@
@@ -89,9 +89,10 @@ index 5b95e10..ddc04eb 100644
 +
        !ifdef MENU_FILENAME
 diff --git a/out/targets/LinuxTargetHelper.js b/out/targets/LinuxTargetHelper.js
+index ffbe959..8263a21 100644
 --- a/out/targets/LinuxTargetHelper.js
 +++ b/out/targets/LinuxTargetHelper.js
-@@ -185,8 +185,10 @@ class LinuxTargetHelper {
+@@ -166,8 +166,10 @@ class LinuxTargetHelper {
      getSanitizedVersion(target) {
          const { appInfo: { version }, } = this.packager;
          switch (target) {
@@ -105,6 +106,7 @@ diff --git a/out/targets/LinuxTargetHelper.js b/out/targets/LinuxTargetHelper.js
              case "deb":
                  return version.replace(/-/g, "~");
 diff --git a/out/targets/FpmTarget.js b/out/targets/FpmTarget.js
+index da2d687..82445a2 100644
 --- a/out/targets/FpmTarget.js
 +++ b/out/targets/FpmTarget.js
 @@ -161,7 +161,20 @@ class FpmTarget extends core_1.Target {
@@ -128,7 +130,7 @@ diff --git a/out/targets/FpmTarget.js b/out/targets/FpmTarget.js
          const packageCategory = options.packageCategory;
          if (packageCategory != null) {
              args.push("--category", packageCategory);
-@@ -207,6 +207,7 @@ class FpmTarget extends core_1.Target {
+@@ -209,6 +222,7 @@ class FpmTarget extends core_1.Target {
          (0, builder_util_1.use)(packager.info.metadata.license, it => args.push("--license", it));
 -        (0, builder_util_1.use)(appInfo.buildNumber, it => args.push("--iteration", 
 -        // dashes are not supported for iteration in older versions of fpm
