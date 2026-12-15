@@ -18,10 +18,7 @@ const expectedFuses = [
 
 exports.afterSign = async (context) => {
   const asarPath = path.join(context.appOutDir, "resources", "app.asar");
-  const executablePath = path.join(
-    context.appOutDir,
-    `${context.packager.appInfo.productFilename}${context.electronPlatformName === "win32" ? ".exe" : ""}`,
-  );
+  const executablePath = path.join(context.appOutDir, context.packager.appInfo.productFilename);
   const executable = await fs.readFile(executablePath);
   const currentAsarHash = crypto
     .createHash("sha256")

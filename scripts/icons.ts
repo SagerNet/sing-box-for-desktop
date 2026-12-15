@@ -15,15 +15,7 @@ const statusBarIconSource = path.resolve(
   "MenuIcon.symbolset",
   "menu_icon.svg",
 );
-const windowsSizes = [16, 24, 32, 48, 64, 128, 256];
 const linuxSizes = [512, 1024];
-// Electron's Windows tray requests the icon at GetSystemMetrics(SM_CXSMICON)
-// (electron_api_tray.cc), and only an icon created from an .ico path reaches
-// LoadImage with that size (electron_api_native_image.cc GetHICON; other
-// images are converted from the 1x bitmap, ignoring the size). The frames
-// cover SM_CXSMICON at 100/125/150/200% DPI plus the 256 fallback
-// representation the NativeImage constructor reads.
-const windowsTraySizes = [16, 20, 24, 32, 48, 256];
 for (const [source, project] of [
   [applicationIconSource, "https://github.com/SagerNet/sing-box"],
   [statusBarIconSource, "https://github.com/SagerNet/sing-box-for-apple"],
@@ -182,17 +174,6 @@ function desaturateIcon(inputPath: string, outputPath: string) {
 
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "sing-box-icons-"));
 try {
-  const windowsImages = windowsSizes.map((size) => {
-    const imagePath = path.join(temporaryDirectory, `${size}.png`);
-    renderApplicationIcon(size, temporaryDirectory, imagePath);
-    return imagePath;
-  });
-  runChecked("magick", [
-    ...windowsImages,
-    "-type",
-    "TrueColorAlpha",
-    path.join(repositoryRoot, "resources", "icon.ico"),
-  ]);
   const linuxDirectory = path.join(repositoryRoot, "resources", "icons");
   fs.mkdirSync(linuxDirectory, { recursive: true });
   for (const size of linuxSizes) {
@@ -215,28 +196,6 @@ try {
     path.join(resourcesDirectory, "trayTemplate@2x.png"),
     path.join(resourcesDirectory, "trayStoppedTemplate@2x.png"),
   );
-  const windowsTrayImages = windowsTraySizes.map((size) => {
-    const imagePath = path.join(temporaryDirectory, `tray-color-${size}.png`);
-    renderColorTrayIcon(size, temporaryDirectory, imagePath);
-    return imagePath;
-  });
-  runChecked("magick", [
-    ...windowsTrayImages,
-    "-type",
-    "TrueColorAlpha",
-    path.join(resourcesDirectory, "tray.ico"),
-  ]);
-  const windowsStoppedTrayImages = windowsTrayImages.map((imagePath) => {
-    const stoppedPath = imagePath.replace(/\.png$/, "-stopped.png");
-    desaturateIcon(imagePath, stoppedPath);
-    return stoppedPath;
-  });
-  runChecked("magick", [
-    ...windowsStoppedTrayImages,
-    "-type",
-    "TrueColorAlpha",
-    path.join(resourcesDirectory, "trayStopped.ico"),
-  ]);
   for (const [size, name] of [
     [24, "tray.png"],
     [48, "tray@2x.png"],
@@ -245,30 +204,6 @@ try {
     renderColorTrayIcon(size, temporaryDirectory, imagePath);
     desaturateIcon(imagePath, path.join(resourcesDirectory, name.replace("tray", "trayStopped")));
   }
-  // electron-builder's assisted installer sidebar (MUI_WELCOMEFINISHPAGE_BITMAP,
-  // 164x314 per app-builder-lib nsisOptions) is picked up from
-  // build/installerSidebar.bmp by file name convention; a flat panel, so the
-  // wizard shows a single brand mark (the window icon).
-  runChecked("magick", [
-    "-size",
-    "164x314",
-    "canvas:#ECEFF1",
-    "-type",
-    "TrueColor",
-    `BMP3:${path.join(repositoryRoot, "build", "installerSidebar.bmp")}`,
-  ]);
-  // build/installerHeader.bmp makes app-builder-lib define MUI_HEADERIMAGE,
-  // switching the interior header from the icon dialog variant (modern.exe,
-  // whose control 1039 repeats the window icon) to the bitmap variant
-  // (modern_headerbmpr.exe); MUI_BGCOLOR white leaves the header text-only.
-  runChecked("magick", [
-    "-size",
-    "150x57",
-    "canvas:#FFFFFF",
-    "-type",
-    "TrueColor",
-    `BMP3:${path.join(repositoryRoot, "build", "installerHeader.bmp")}`,
-  ]);
 } finally {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 }

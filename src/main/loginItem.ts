@@ -1,5 +1,4 @@
 import { app } from "electron";
-import type { LoginItemSettings } from "electron";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 
@@ -59,18 +58,11 @@ function setLinuxOpenAtLogin(value: boolean) {
   );
 }
 
-function getLoginItemSettings(): LoginItemSettings {
-  if (process.platform === "win32") {
-    return app.getLoginItemSettings({ args: [LOGIN_ITEM_ARGUMENT] });
-  }
-  return app.getLoginItemSettings();
-}
-
 export function openAtLogin(): boolean {
   if (process.platform === "linux") {
     return linuxLoginItemEnabled();
   }
-  return getLoginItemSettings().openAtLogin;
+  return app.getLoginItemSettings().openAtLogin;
 }
 
 export function setOpenAtLogin(value: boolean) {
@@ -78,23 +70,7 @@ export function setOpenAtLogin(value: boolean) {
     setLinuxOpenAtLogin(value);
     return;
   }
-  app.setLoginItemSettings({
-    openAtLogin: value,
-    args: process.platform === "win32" ? [LOGIN_ITEM_ARGUMENT] : undefined,
-  });
-}
-
-export function migrateLoginItem() {
-  if (process.platform !== "win32") {
-    return;
-  }
-  if (getLoginItemSettings().openAtLogin) {
-    return;
-  }
-  const legacySettings = app.getLoginItemSettings();
-  if (legacySettings.openAtLogin) {
-    setOpenAtLogin(true);
-  }
+  app.setLoginItemSettings({ openAtLogin: value });
 }
 
 export function hasLoginItemArgument(argv: string[]): boolean {
