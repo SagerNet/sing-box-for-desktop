@@ -139,9 +139,7 @@ function buildTrayTemplate(): MenuItemConstructorOptions[] {
 }
 
 export function rebuildTrayMenu() {
-  // Electron's Windows context menu suppresses the tray click events used by
-  // the custom menu window.
-  if (tray === null || process.platform === "win32") {
+  if (tray === null) {
     return;
   }
   tray.setContextMenu(Menu.buildFromTemplate(buildTrayTemplate()));
@@ -150,9 +148,6 @@ export function rebuildTrayMenu() {
 function trayIconPath(): string {
   if (process.platform === "darwin") {
     return resourcePath(serviceStarted ? "trayTemplate.png" : "trayStoppedTemplate.png");
-  }
-  if (process.platform === "win32") {
-    return resourcePath(serviceStarted ? "tray.ico" : "trayStopped.ico");
   }
   return resourcePath(serviceStarted ? "tray.png" : "trayStopped.png");
 }
@@ -178,34 +173,19 @@ function updateTrayIcon() {
 export function initializeTray(open: () => void) {
   openWindow = open;
   daemonState.on("change", updateTrayIcon);
-  if (process.platform !== "win32") {
-    daemonState.on("change", rebuildTrayMenu);
-    onProfilesChanged(rebuildTrayMenu);
-    onPreferenceChanged((name) => {
-      if (name === "language") {
-        rebuildTrayMenu();
-      }
-    });
-  }
+  daemonState.on("change", rebuildTrayMenu);
+  onProfilesChanged(rebuildTrayMenu);
+  onPreferenceChanged((name) => {
+    if (name === "language") {
+      rebuildTrayMenu();
+    }
+  });
   daemonState.start();
 }
 
 function createElectronTray() {
   tray = new Tray(trayIcon());
   tray.setToolTip("sing-box");
-  if (process.platform === "win32") {
-    prepareTrayMenuWindow(tray.getBounds());
-    const popMenu = (bounds: Rectangle) => {
-      void showTrayMenu(bounds);
-    };
-    tray.on("click", (_event, bounds) => popMenu(bounds));
-    tray.on("right-click", (_event, bounds) => popMenu(bounds));
-    tray.on("double-click", () => {
-      hideTrayMenu();
-      openWindow();
-    });
-    return;
-  }
   rebuildTrayMenu();
 }
 

@@ -1,6 +1,6 @@
 # sing-box-for-desktop
 
-Experimental Windows and Linux client for sing-box, the universal proxy platform.
+Linux client for sing-box, the universal proxy platform.
 
 Release packages target x64 and ARM64.
 

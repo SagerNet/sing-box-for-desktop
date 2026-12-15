@@ -3,7 +3,6 @@ copyright: nekohasekai
 publish: null
 afterPack: scripts/afterPack.cjs
 afterSign: scripts/afterSign.cjs
-artifactBuildStarted: scripts/artifactBuildStarted.cjs
 artifactBuildCompleted: scripts/artifactBuildCompleted.cjs
 electronFuses:
   runAsNode: false
@@ -14,8 +13,6 @@ electronFuses:
   onlyLoadAppFromAsar: true
   loadBrowserProcessSpecificV8Snapshot: false
   grantFileProtocolExtraPrivileges: true
-toolsets:
-  nsis: "1.2.1"
 directories:
   buildResources: build
   output: release
@@ -46,55 +43,6 @@ fileAssociations:
     name: sing-box profile
     description: sing-box profile
     mimeType: application/x-sing-box-profile
-win:
-  appId: io.nekohasekai.sfw
-  forceCodeSigning: true
-  icon: resources/icon.ico
-  signtoolOptions:
-    signingHashAlgorithms:
-      - sha256
-  extraResources:
-    - from: resources/tray.ico
-      to: tray.ico
-    - from: resources/trayStopped.ico
-      to: trayStopped.ico
-    - from: bin/windows/${arch}/sing-box-daemon.exe
-      to: daemon/sing-box-daemon.exe
-    - from: bin/windows/${arch}
-      to: daemon
-      filter:
-        - libcronet.dll
-        - WinDivert64.sys
-        - VBoxUSB.sys
-        - VBoxUSB.inf
-        - VBoxUSB.cat
-        - VBoxUSBMon.sys
-        - usbip2_ude.sys
-        - usbip2_ude.inf
-        - usbip2_ude.cat
-        - usbip2_filter.sys
-        - usbip2_filter.inf
-        - usbip2_filter.cat
-    - from: bin/windows/${arch}/windows_share.node
-      to: native/windows_share.node
-  target:
-    - nsis
-  artifactName: SFW-${version}-${env.SFW_ARCHITECTURE}.${ext}
-nsis:
-  oneClick: false
-  buildUniversalInstaller: false
-  differentialPackage: false
-  installerLanguages:
-    - en_US
-    - zh_CN
-    - zh_TW
-    - ru_RU
-  license: LICENSE
-  perMachine: true
-  allowToChangeInstallationDirectory: false
-  deleteAppDataOnUninstall: false
-  include: build/installer.nsh
-  artifactName: SFW-${version}-${env.SFW_ARCHITECTURE}.${ext}
 linux:
   appId: io.nekohasekai.sfl
   syncDesktopName: true

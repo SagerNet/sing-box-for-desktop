@@ -324,49 +324,6 @@ export interface SettingsBridge {
   clearCache(): Promise<void>;
 }
 
-export const UPDATES_CALL = "updates:call";
-export const UPDATES_STATE_CHANGED = "updates:state-changed";
-export const UPDATES_PRESENT = "updates:present";
-
-export type UpdateTrack = "stable" | "beta";
-export type UpdateInstallResult = "started" | "signer-mismatch" | "not-newer";
-
-export interface AppUpdateInfo {
-  versionName: string;
-  releaseURL: string;
-  downloadURL: string;
-  releaseNotes: string;
-  isPrerelease: boolean;
-  fileSize: number;
-}
-
-export interface UpdatesState {
-  supported: boolean;
-  track: UpdateTrack;
-  checkUpdateEnabled: boolean;
-  prompted: boolean;
-  info: AppUpdateInfo | null;
-  checking: boolean;
-  downloading: boolean;
-  installing: boolean;
-  downloadProgress: number;
-}
-
-export interface UpdatesBridge {
-  state(): Promise<UpdatesState>;
-  check(): Promise<AppUpdateInfo | null>;
-  getGitHubToken(): Promise<string>;
-  setGitHubToken(value: string): Promise<void>;
-  downloadAndInstall(): Promise<UpdateInstallResult>;
-  installWithElevation(): Promise<boolean>;
-  setTrack(track: UpdateTrack): Promise<void>;
-  setCheckUpdateEnabled(value: boolean): Promise<void>;
-  setPrompted(): Promise<void>;
-  markShown(): Promise<void>;
-  onStateChanged(listener: (state: UpdatesState) => void): () => void;
-  onPresentRequested(listener: () => void): () => void;
-}
-
 export interface DeepLinkImport {
   name: string;
   url: string;
@@ -399,7 +356,7 @@ export type TaildropSendEvent =
     }
   | { sessionID: number; type: "finished"; code: number; error: string };
 
-export type TaildropDownloadAction = "save" | "open" | "share";
+export type TaildropDownloadAction = "save" | "open";
 
 export interface TaildropDownloadRequest {
   downloadID: number;
@@ -425,7 +382,6 @@ export interface TaildropBridge {
 
 export interface AppBridge {
   version(): Promise<string>;
-  shareFile(fileName: string, data: Uint8Array): Promise<void>;
   showMainWindow(): Promise<void>;
   closeTrayMenu(): Promise<void>;
   quit(): Promise<void>;
@@ -449,7 +405,6 @@ export interface DesktopBridge {
   profileEditor: ProfileEditorBridge;
   openConnectBrowser: OpenConnectBrowserBridge;
   settings: SettingsBridge;
-  updates: UpdatesBridge;
   taildrop: TaildropBridge;
   app: AppBridge;
 }

@@ -233,15 +233,8 @@ export function createDesktopHost(): DesktopHost {
       cacheSize: () => bridge.settings.cacheSize(),
       clearCache: () => bridge.settings.clearCache(),
     },
-    updates: bridge.updates,
     taildrop: bridge.taildrop,
     application: {
-      shareFile: async (fileName, data) => {
-        await bridge.app.shareFile(
-          fileName,
-          typeof data === "string" ? new TextEncoder().encode(data) : data,
-        );
-      },
       showMainWindow: () => {
         void bridge.app.showMainWindow();
       },

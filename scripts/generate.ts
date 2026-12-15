@@ -1,17 +1,11 @@
+import { spawnSync } from "node:child_process";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-
-import { spawnSync } from "cross-spawn";
 
 import { findBoxDirectory } from "./sing-box";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const bufExecutable = path.join(
-  repositoryRoot,
-  "node_modules",
-  ".bin",
-  process.platform === "win32" ? "buf.CMD" : "buf",
-);
+const bufExecutable = path.join(repositoryRoot, "node_modules", ".bin", "buf");
 
 const result = spawnSync(
   bufExecutable,

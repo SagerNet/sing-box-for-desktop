@@ -10,7 +10,6 @@ import {
   DEEP_LINK_IMPORT,
   PROFILE_FILE_IMPORT,
   TAILDROP_SEND_REQUEST,
-  UPDATES_PRESENT,
 } from "../shared/ipc";
 import type {
   DeepLinkImport,
@@ -33,7 +32,7 @@ import { initializeSettingsDatabase } from "./database";
 import { developmentRendererURL, developmentSwitchValue } from "./development";
 import { applyDisplayScaleFactor } from "./displayScale";
 import { desktopLanguage, systemLanguage } from "./locale";
-import { hasLoginItemArgument, migrateLoginItem, wasOpenedAtLogin } from "./loginItem";
+import { hasLoginItemArgument, wasOpenedAtLogin } from "./loginItem";
 import { registerNotifications } from "./notifications";
 import { registerPreferences } from "./preferences";
 import { registerOpenConnectBrowser } from "./openConnectBrowser";
@@ -43,25 +42,13 @@ import { registerSetup } from "./repair";
 import { registerReports } from "./reports";
 import { resourcePath } from "./resources";
 import { registerServers } from "./servers";
-import {
-  registerSettings,
-  saveMainWindowState,
-  storedMainWindowState,
-  trayEnabled,
-  trayInBackground,
-} from "./settings";
+import { registerSettings, trayEnabled, trayInBackground } from "./settings";
 import { daemonState } from "./state";
 import { createTaildropSendBatcher, registerTaildrop, taildropSendPaths } from "./taildrop";
 import { initializeTray, updateTrayVisibility } from "./tray";
-import { registerUpdates, runStartupUpdateCheck } from "./updates";
 import { prepareTrayMenuWindow, showTrayMenu } from "./trayMenu";
 import { registerTerminalWindows } from "./terminalWindows";
 import { applyTitleBarOverlayColors, titleBarOverlay } from "./titleBarOverlay";
-import {
-  MAIN_WINDOW_MINIMUM_HEIGHT,
-  MAIN_WINDOW_MINIMUM_WIDTH,
-  restoredMainWindowBounds,
-} from "./windowState";
 
 let handlingFatalError = false;
 
@@ -135,28 +122,12 @@ crashReporter.start({ submitURL: "", uploadToServer: false, compress: false });
 const testScriptPath = developmentSwitchValue("test-script");
 
 function createWindow(): BrowserWindow {
-  const restoredState = process.platform === "win32" ? storedMainWindowState() : undefined;
-  const restoredBounds =
-    process.platform === "win32"
-      ? restoredMainWindowBounds(
-          restoredState,
-          screen.getAllDisplays().map((display) => display.workArea),
-          screen.getPrimaryDisplay().workArea,
-        )
-      : undefined;
   const window = new BrowserWindow({
-    x: restoredBounds?.x,
-    y: restoredBounds?.y,
-    width: restoredBounds?.width ?? 1280,
-    height: restoredBounds?.height ?? 800,
-    minWidth: Math.min(
-      MAIN_WINDOW_MINIMUM_WIDTH,
-      restoredBounds?.width ?? MAIN_WINDOW_MINIMUM_WIDTH,
-    ),
-    minHeight: Math.min(
-      MAIN_WINDOW_MINIMUM_HEIGHT,
-      restoredBounds?.height ?? MAIN_WINDOW_MINIMUM_HEIGHT,
-    ),
+    width: 1280,
+    height: 800,
+    // The dashboard switches to its mobile drawer layout at 720px without a desktop drawer button.
+    minWidth: 721,
+    minHeight: 320,
     show: false,
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "hidden",
     trafficLightPosition: process.platform === "darwin" ? { x: 18, y: 19 } : undefined,
@@ -170,15 +141,7 @@ function createWindow(): BrowserWindow {
       backgroundThrottling: !testScriptPath,
     },
   });
-  if (process.platform === "win32") {
-    registerMainWindowStatePersistence(window, restoredState?.maximized === true);
-  }
-  window.once("ready-to-show", () => {
-    if (restoredState?.maximized === true) {
-      window.maximize();
-    }
-    window.show();
-  });
+  window.once("ready-to-show", () => window.show());
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") || url.startsWith("http://")) {
       void shell.openExternal(url);
@@ -243,29 +206,6 @@ function maybeQuitAfterWindowClosed() {
 app.on("before-quit", () => {
   quitting = true;
 });
-
-function registerMainWindowStatePersistence(window: BrowserWindow, initiallyMaximized: boolean) {
-  let maximized = initiallyMaximized;
-
-  const save = () => {
-    const bounds = window.getNormalBounds();
-    void saveMainWindowState({ ...bounds, maximized }).catch((error: unknown) => {
-      console.error("failed to save the main window state", error);
-    });
-  };
-
-  window.on("moved", save);
-  window.on("resized", save);
-  window.on("maximize", () => {
-    maximized = true;
-    save();
-  });
-  window.on("unmaximize", () => {
-    maximized = false;
-    save();
-  });
-  window.on("close", save);
-}
 
 function attachTestInstrumentation(window: BrowserWindow) {
   if (!testScriptPath) {
@@ -440,9 +380,6 @@ if (!singleInstanceLock) {
   app.quit();
 } else {
   app.setAsDefaultProtocolClient("sing-box");
-  if (process.platform === "win32") {
-    app.setAppUserModelId("io.nekohasekai.sfw");
-  }
 
   app.on("second-instance", async (_event, argv, workingDirectory) => {
     await ready;
@@ -514,7 +451,6 @@ if (!singleInstanceLock) {
     registerSettings(updateTrayVisibility);
     registerTaildrop();
     registerNotifications(handleNotificationOpen);
-    registerUpdates();
     const link = deepLinkFromArguments(process.argv);
     const profileFile = profileFileFromArguments(process.argv);
     const taildropPaths = taildropSendPaths(process.argv, process.cwd());
@@ -525,7 +461,6 @@ if (!singleInstanceLock) {
       !link &&
       !profileFile &&
       taildropPaths.length === 0;
-    migrateLoginItem();
     if (!startInTray) {
       createWindow();
     }
@@ -549,6 +484,5 @@ if (!singleInstanceLock) {
       handleProfileFile(profileFile);
     }
     queueTaildropSend(taildropPaths);
-    void runStartupUpdateCheck(() => sendWhenLoaded(UPDATES_PRESENT, null));
   });
 }

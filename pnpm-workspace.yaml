@@ -7,7 +7,7 @@ overrides:
 allowBuilds:
   "@bufbuild/buf": true
   electron: true
-  electron-winstaller: true
+  electron-winstaller: false
   esbuild: true
 minimumReleaseAgeExclude:
   - electron@45.8.0
