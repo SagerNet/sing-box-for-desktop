@@ -14,8 +14,8 @@ export function desktopLanguage(): DesktopLanguage {
   return DESKTOP_LANGUAGES.find((value) => value === language) ?? systemLanguage();
 }
 
-export function localize(key: DesktopMessageKey): string {
-  return translateDesktop(desktopLanguage(), key);
+export function localize(key: DesktopMessageKey, params?: Record<string, string | number>): string {
+  return translateDesktop(desktopLanguage(), key, params);
 }
 
 export const localeInterceptor: Interceptor = (next) => async (request) => {
