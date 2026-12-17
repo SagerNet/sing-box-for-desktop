@@ -16,8 +16,8 @@ import {
   DAEMON_STREAM_SEND,
   DAEMON_UNARY,
   DEEP_LINK_IMPORT,
-  OPENCONNECT_BROWSER_AUTHENTICATE,
-  OPENCONNECT_BROWSER_CANCEL,
+  VPN_BROWSER_AUTHENTICATE,
+  VPN_BROWSER_CANCEL,
   PREFERENCES_CALL,
   PREFERENCES_CHANGED,
   PREFERENCES_SNAPSHOT,
@@ -229,10 +229,10 @@ const bridge: DesktopBridge = {
       };
     },
   },
-  openConnectBrowser: {
-    authenticate: (browserSessionID, storageID, request) =>
-      ipcRenderer.invoke(OPENCONNECT_BROWSER_AUTHENTICATE, browserSessionID, storageID, request),
-    cancel: (browserSessionID) => ipcRenderer.send(OPENCONNECT_BROWSER_CANCEL, browserSessionID),
+  vpnBrowser: {
+    authenticate: (browserSessionID, request) =>
+      ipcRenderer.invoke(VPN_BROWSER_AUTHENTICATE, browserSessionID, request),
+    cancel: (browserSessionID) => ipcRenderer.send(VPN_BROWSER_CANCEL, browserSessionID),
   },
   settings: {
     get: () => callSettings("get"),

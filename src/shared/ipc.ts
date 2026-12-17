@@ -90,30 +90,27 @@ export interface ProfileEditorBridge {
   onCloseRequested(listener: () => void): () => void;
 }
 
-export const OPENCONNECT_BROWSER_AUTHENTICATE = "openconnect-browser:authenticate";
-export const OPENCONNECT_BROWSER_CANCEL = "openconnect-browser:cancel";
+export const VPN_BROWSER_AUTHENTICATE = "vpn-browser:authenticate";
+export const VPN_BROWSER_CANCEL = "vpn-browser:cancel";
 
-export interface OpenConnectBrowserRequest {
+export interface VPNBrowserRequest {
+  storageID: string;
+  protocolName: string;
   url: string;
-  finalURL: string;
-  cookieNames: string[];
-  earlyCookieNames: string[];
-  headerNames: string[];
-  callbackURLPrefixes: string[];
+  mode:
+    | { case: "callback"; value: { prefixes: string[] } }
+    | { case: "cookies"; value: { finalURL: string; names: string[]; earlyNames: string[] } }
+    | { case: "headers"; value: { required: string[]; alternatives: string[] } };
 }
 
-export interface OpenConnectBrowserResult {
+export interface VPNBrowserResult {
   finalURL: string;
   cookies: Array<{ name: string; value: string }>;
   headers: Array<{ name: string; values: string[] }>;
 }
 
-export interface OpenConnectBrowserBridge {
-  authenticate(
-    browserSessionID: string,
-    storageID: string,
-    request: OpenConnectBrowserRequest,
-  ): Promise<OpenConnectBrowserResult | null>;
+export interface VPNBrowserBridge {
+  authenticate(browserSessionID: string, request: VPNBrowserRequest): Promise<VPNBrowserResult | null>;
   cancel(browserSessionID: string): void;
 }
 
@@ -403,7 +400,7 @@ export interface DesktopBridge {
   preferences: PreferencesBridge;
   terminal: TerminalBridge;
   profileEditor: ProfileEditorBridge;
-  openConnectBrowser: OpenConnectBrowserBridge;
+  vpnBrowser: VPNBrowserBridge;
   settings: SettingsBridge;
   taildrop: TaildropBridge;
   app: AppBridge;

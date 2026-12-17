@@ -35,7 +35,7 @@ import { desktopLanguage, systemLanguage } from "./locale";
 import { hasLoginItemArgument, wasOpenedAtLogin } from "./loginItem";
 import { registerNotifications } from "./notifications";
 import { registerPreferences } from "./preferences";
-import { registerOpenConnectBrowser } from "./openConnectBrowser";
+import { registerVPNBrowser } from "./vpnBrowser";
 import { registerProfileEditorWindows } from "./profileEditorWindows";
 import { registerProfiles } from "./profiles";
 import { registerSetup } from "./repair";
@@ -441,7 +441,7 @@ if (!singleInstanceLock) {
       }
     });
     registerDaemonBridge();
-    registerOpenConnectBrowser();
+    registerVPNBrowser();
     registerSetup(() => daemonState.retryConnection());
     registerCore();
     registerReports();

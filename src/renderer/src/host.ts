@@ -105,11 +105,7 @@ export function createDesktopHost(): DesktopHost {
       setDirty: (dirty) => bridge.profileEditor.setDirty(dirty),
       onCloseRequested: (listener) => bridge.profileEditor.onCloseRequested(listener),
     },
-    openConnectBrowser: {
-      authenticate: (browserSessionID, storageID, request) =>
-        bridge.openConnectBrowser.authenticate(browserSessionID, storageID, request),
-      cancel: (browserSessionID) => bridge.openConnectBrowser.cancel(browserSessionID),
-    },
+    vpnBrowser: bridge.vpnBrowser,
     setup: {
       repairInstall: () => bridge.setup.repairInstall(),
       repairStart: () => bridge.setup.repairStart(),
