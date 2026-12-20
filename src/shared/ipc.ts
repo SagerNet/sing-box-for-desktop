@@ -219,6 +219,7 @@ export interface CrashReportEntry {
   name: string;
   crashedAt: number;
   isRead: boolean;
+  subtype: string;
 }
 
 export interface CrashReportFile {
