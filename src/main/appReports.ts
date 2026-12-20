@@ -217,6 +217,7 @@ export function list(): CrashReportEntry[] {
     reports.push({
       name: entry.name,
       crashedAt: reportCrashedAt(path),
+      subtype: "",
       isRead: existsSync(join(path, readMarkerFileName)),
     });
   }

@@ -47,6 +47,7 @@ const handlers: Record<string, (...callArguments: never[]) => Promise<unknown>> 
         : (await desktopService.listCrashReports({})).reports.map((report) => ({
             name: DAEMON_PREFIX + report.name,
             crashedAt: Number(report.crashedAt),
+            subtype: report.subtype,
             isRead: report.isRead,
           }));
     const applicationReports = appReports
@@ -61,7 +62,7 @@ const handlers: Record<string, (...callArguments: never[]) => Promise<unknown>> 
       return appReports.read(route.bareName);
     }
     const result = await requireDesktopService().readCrashReport({ name: route.bareName });
-    return result.files.map((file) => ({ name: file.name, content: file.content, isBinary: false }));
+    return result.files.map(({ name, content, isBinary }) => ({ name, content, isBinary }));
   },
 
   async markRead(name: string): Promise<void> {
