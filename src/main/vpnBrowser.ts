@@ -23,11 +23,12 @@ interface BrowserCapture {
 }
 
 function createCapture(
-  mode: BrowserMode,
+  request: VPNBrowserRequest,
   store: Cookies,
   finish: (result: VPNBrowserResult) => void,
   fail: (error: unknown) => void,
 ): BrowserCapture {
+  const { mode } = request;
   switch (mode.case) {
     case "callback":
       return {
@@ -38,7 +39,7 @@ function createCapture(
         },
       };
     case "cookies":
-      return captureCookies(store, mode.value, finish, fail);
+      return captureCookies(store, request.url, mode.value, finish, fail);
     case "headers":
       return captureHeaders(mode.value, finish);
   }
@@ -50,6 +51,7 @@ function cookieKey(cookie: Cookie) {
 
 function captureCookies(
   store: Cookies,
+  loginURL: string,
   request: ModeOptions<"cookies">,
   finish: (result: VPNBrowserResult) => void,
   fail: (error: unknown) => void,
@@ -58,13 +60,17 @@ function captureCookies(
   const requested = new Set([...names, ...earlyNames]);
   const finalPages = new Set<WebContents>();
   const updates = new Map<string, number>();
+  let prepared = false;
   let sequence = 0;
 
   async function collect() {
-    if (!finalPages.size) return;
+    if (finalURL && !finalPages.size) return;
     const snapshot = ++sequence;
-    const [preferred, all] = await Promise.all([store.get({ url: finalURL }), store.get({})]);
-    if (sequence !== snapshot || !finalPages.size) return;
+    const [preferred, all] = await Promise.all([
+      store.get({ url: finalURL || loginURL }),
+      finalURL ? store.get({}) : [],
+    ]);
+    if (sequence !== snapshot || (finalURL && !finalPages.size)) return;
 
     const newest = (cookies: Cookie[], name: string) => {
       let selected: Cookie | undefined;
@@ -80,11 +86,11 @@ function captureCookies(
       const cookie = newest(preferred, name) ?? newest(all, name);
       return cookie ? [{ name, value: cookie.value }] : [];
     });
-    if (cookies.length) finish({ finalURL, cookies, headers: [] });
+    if (cookies.length === names.length) finish({ finalURL, cookies, headers: [] });
   }
 
   function changed(_event: Event, cookie: Cookie, _cause: string, removed: boolean) {
-    if (!requested.has(cookie.name)) return;
+    if (!prepared || !requested.has(cookie.name)) return;
     if (removed) {
       updates.delete(cookieKey(cookie));
     } else if (cookie.value && earlyNames.includes(cookie.name)) {
@@ -99,15 +105,17 @@ function captureCookies(
   store.on("changed", changed);
   return {
     async prepare() {
-      for (const cookie of await store.get({})) {
+      for (const cookie of await store.get(finalURL ? {} : { url: loginURL })) {
         if (!requested.has(cookie.name)) continue;
         const domain = cookie.domain?.replace(/^\./, "");
         if (!domain) continue;
         const url = `${cookie.secure ? "https" : "http"}://${domain}${cookie.path || "/"}`;
         await store.remove(url, cookie.name);
       }
+      prepared = true;
     },
     attach(contents: WebContents) {
+      if (!finalURL) return;
       contents.on("did-start-navigation", (event) => {
         if (event.isMainFrame) finalPages.delete(contents);
       });
@@ -174,7 +182,7 @@ function authenticate(
   let closed = false;
 
   return new Promise<VPNBrowserResult | null>((resolve, reject) => {
-    const capture = createCapture(request.mode, browserSession.cookies, finish, fail);
+    const capture = createCapture(request, browserSession.cookies, finish, fail);
 
     function close() {
       closed = true;
