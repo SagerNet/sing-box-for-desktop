@@ -136,6 +136,8 @@ deb:
   compression: xz
   fpm:
     - --depends=pkexec
+    - --depends=libgbm1
+    - "--depends=libasound2t64 | libasound2"
     - --conflicts=sfl
     - --conflicts=sfl-beta
     - --conflicts=sfl-testing
@@ -154,6 +156,8 @@ rpm:
   compression: xzmt
   fpm:
     - --depends=polkit
+    - --depends=libgbm.so.1()(64bit)
+    - --depends=libasound.so.2()(64bit)
     - --conflicts=sfl
     - --conflicts=sfl-beta
     - --conflicts=sfl-testing
