@@ -1,4 +1,4 @@
 {
-  "version": "1.14.11",
-  "go_version": "go1.26.12"
+  "version": "1.15.0-beta.6",
+  "go_version": "go1.27.5"
 }
